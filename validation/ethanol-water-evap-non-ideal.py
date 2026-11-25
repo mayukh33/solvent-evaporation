@@ -76,7 +76,7 @@ numpy.savetxt(f"{output_dir}/flux_mol.dat",
 for i, name in enumerate(names):
     numpy.savetxt(f"{output_dir}/phi_{name}_mol.dat",
                   numpy.column_stack((result.eta_liquid, result.phi[i])),
-                  header="eta_liquid, then volume fraction at each output time")
+                  header="eta_liquid, liquid volume fraction at each time point")
     numpy.savetxt(f"{output_dir}/phi_g_{name}_mol.dat",
                   numpy.column_stack((result.eta_gas, result.phi_g[i])),
-                  header="eta_gas, then vapour mole fraction at each output time")
+                  header="eta_gas, gas volume fraction at each time point")
