@@ -1,7 +1,5 @@
 import numpy
 
-from .cache import array_cache
-
 
 class EvaporationModel:
     def __init__(self, mixture, phi0, *, b_hat, liquid_grid, gas_grid,
@@ -45,19 +43,17 @@ class EvaporationModel:
 
     def fields(self, y):
         m = self.mixture
-        phi, phi_g, delta_hat, L_hat = self.state(y)
+        phi, phi_g, delta_hat, _ = self.state(y)
         x = self.liquid_nodes(phi)[0]
         phi_g_node = numpy.column_stack((m.vapour_fraction_x(x[:, -1]), phi_g,
                                          self.phi_g_ambient))
-        return numpy.array([phi, 1.0 - phi]), phi_g_node, delta_hat, L_hat
+        return numpy.array([phi, 1.0 - phi]), phi_g_node, delta_hat
 
-    @array_cache
     def liquid_nodes(self, phi):
         m = self.mixture
         x = m.mole_fractions_phi(phi)
         return x, m.partial_volumes(x), m.s_x(x), m.diffusivity_x(x)
 
-    @array_cache
     def liquid_faces(self, phi, delta_hat):
         m = self.mixture
         phi_face = 0.5 * (phi[:-1] + phi[1:])

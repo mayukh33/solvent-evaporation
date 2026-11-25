@@ -1,8 +1,6 @@
 import numpy
 import scipy
 
-from .cache import composition_cache
-
 
 class Ideal:
     def ln_gamma(self, x):
@@ -10,9 +8,6 @@ class Ideal:
 
     def thermodynamic_factor(self, x):
         return numpy.ones_like(x[0])
-
-    def excess_volume(self, x):
-        return 0.0, 0.0, 0.0
 
 
 class Margules:
@@ -58,14 +53,14 @@ class SoaveRedlichKwong:
         return a, b, a_x, b_x, a_xx, b_xx
 
     def root(self, a, b):
-        coefficients = numpy.stack([self.P * numpy.ones_like(b), -self.RT * numpy.ones_like(b),
-                                    a - self.RT * b - self.P * b ** 2, -a * b],
-                                   axis=-1).reshape(-1, 4)
-        v = numpy.array([numpy.roots(c) for c in coefficients], dtype=complex)
-        v = numpy.where(v.imag == 0, v.real, numpy.inf)
-        return v.min(axis=1).reshape(numpy.shape(b))
+        def cubic(v):
+            return self.P * v ** 3 - self.RT * v ** 2 + (a - self.RT * b - self.P * b ** 2) * v - a * b
 
-    @composition_cache
+        def cubic_v(v):
+            return 3.0 * self.P * v ** 2 - 2.0 * self.RT * v + a - self.RT * b - self.P * b ** 2
+
+        return scipy.optimize.newton(cubic, b, fprime=cubic_v, tol=1e-15)
+
     def liquid_volume(self, x):
         a, b, a_x, b_x, a_xx, b_xx = self.mixing(x)
         P, RT = self.P, self.RT

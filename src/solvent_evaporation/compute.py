@@ -34,17 +34,24 @@ class Result:
         return self.model.gas_grid.faces
 
 
-def jacobian(model, t, y, eps=1e-7):
+def jacobian(model, t, y, eps=1e-8):
     dy = eps * numpy.abs(y)
     dy[dy == 0.0] = eps
-    return scipy.optimize.approx_fprime(
-        y, lambda perturbed: model.rhs(t, perturbed), dy)
+    n_gas = model.gas_grid.n - 1
+    band = numpy.ones((3, model.size))
+    band[0, model.liquid_end + n_gas - 1:model.delta_index:n_gas] = 0
+    pattern = scipy.sparse.spdiags(band, [-1, 0, 1], model.size, model.size, format="lil")
+    pattern[:, :model.liquid_end] = 1
+    pattern[:, model.liquid_end:model.delta_index:n_gas] = 1
+    pattern[:, model.delta_index] = 1
+    return scipy.optimize._numdiff.approx_derivative(
+        lambda perturbed: model.rhs(t, perturbed), y, method="2-point", abs_step=dy,
+        sparsity=pattern)
 
 
 def backward_euler_step(model, t, y, dt):
-    f = model.rhs(t, y)
     dfdy = jacobian(model, t, y)
-    return y + dt * numpy.linalg.solve(numpy.eye(y.size) - dt * dfdy, f)
+    return y + dt * numpy.linalg.solve(numpy.eye(y.size) - dt * dfdy.toarray(), model.rhs(t, y))
 
 
 def compute_fixed(model, t_end, dt, store_period=1, progress=0, delta_end=None):
@@ -123,7 +130,7 @@ def post_process(model, t, states):
     flux = numpy.empty((num_components, n_times))
 
     for k in range(n_times):
-        phi[:, :, k], phi_g[:, :, k], delta[k], _ = model.fields(states[:, k])
+        phi[:, :, k], phi_g[:, :, k], delta[k] = model.fields(states[:, k])
         phi_interface[:, k], flux[:, k] = model.surface(states[:, k])
 
     return Result(model=model, t=t, delta=delta, phi=phi, phi_g=phi_g,
