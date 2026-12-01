@@ -20,7 +20,7 @@ T_c = numpy.array([515, 647])
 P_c = numpy.array([62.5e5, 220.5e5])
 omega = numpy.array([0.645, 0.345])
 
-l_AB, l_b_AB = -0.07865, 0.03972
+l_AB, l_b_AB = -0.429, 0.0
 
 A12, A21 = 1.5168, 0.9785
 
