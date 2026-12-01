@@ -2,7 +2,7 @@ import os
 
 import numpy
 
-from solvent_evaporation import EvaporationModel, Grid, Mixture, compute_adaptive
+from solvent_evaporation import EvaporationModel, Grid, Mixture, compute
 
 R = 8.314462618
 T = 298.15
@@ -48,8 +48,7 @@ gas_grid = Grid(step=dx, start=1.0)
 model = EvaporationModel(mixture, phi0, b_hat=b_hat,
                          liquid_grid=liquid_grid, gas_grid=gas_grid)
 
-result = compute_adaptive(model, t_hat_end, dt_store=dt_store, rtol=rtol, atol=atol,
-                          progress=10)
+result = compute(model, t_hat_end, dt_store=dt_store, rtol=rtol, atol=atol)
 
 output_dir = (f"{phi0[0]:.2f}_rtol_{rtol:.0e}_dx_{liquid_grid.step:.2e}-"
               f"t_hat_{t_hat_end:.1f}_b{b_hat:g}_ethanol-water-ideal")
