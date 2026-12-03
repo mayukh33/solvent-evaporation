@@ -3,7 +3,7 @@ import numpy
 
 class EvaporationModel:
     def __init__(self, mixture, phi0, *, b_hat, liquid_grid, gas_grid,
-                 phi_g_ambient=None):
+                 phi_g_ambient=None, v_star_l_zero=False):
         num_components = 2
         phi0 = numpy.asarray(phi0, dtype=numpy.float64)
 
@@ -16,6 +16,7 @@ class EvaporationModel:
                               else numpy.asarray(phi_g_ambient, dtype=numpy.float64))
         self.liquid_grid = liquid_grid
         self.gas_grid = gas_grid
+        self.v_star_l_zero = v_star_l_zero
 
         self.liquid_end = (num_components - 1) * (self.liquid_grid.n + 1)
         self.delta_index = self.liquid_end + num_components * (self.gas_grid.n - 1)
@@ -32,14 +33,13 @@ class EvaporationModel:
     def state(self, y=None, *, phi=None, phi_g=None, delta_hat=None):
         num_components = 2
         if y is None:
-            L_hat = self.b_hat - delta_hat
-            return numpy.concatenate((phi, (L_hat * phi_g).ravel(), [delta_hat]))
+            return numpy.concatenate((phi, phi_g.ravel(), [delta_hat]))
         delta_hat = y[self.delta_index]
         L_hat = self.b_hat - delta_hat
         phi = y[:self.liquid_end]
-        w = y[self.liquid_end:self.delta_index].reshape(num_components,
-                                                        self.gas_grid.n - 1)
-        return phi, w / L_hat, delta_hat, L_hat
+        phi_g = y[self.liquid_end:self.delta_index].reshape(num_components,
+                                                            self.gas_grid.n - 1)
+        return phi, phi_g, delta_hat, L_hat
 
     def fields(self, y):
         m = self.mixture
@@ -68,8 +68,11 @@ class EvaporationModel:
         grid = self.liquid_grid
         d_eta = grid.step
 
-        increment = s_face * j_face / (phi_face * (1.0 - phi_face)) * numpy.diff(phi)
-        v_star = numpy.append(0.0, numpy.cumsum(increment))
+        if self.v_star_l_zero:
+            v_star = numpy.zeros_like(phi)
+        else:
+            increment = s_face * j_face / (phi_face * (1.0 - phi_face)) * numpy.diff(phi)
+            v_star = numpy.append(0.0, numpy.cumsum(increment))
         v_star_face = 0.5 * (v_star[:-1] + v_star[1:])
         ddelta_dt = v_star[-1] - r
 
@@ -105,7 +108,7 @@ class EvaporationModel:
 
     def gas(self, phi_g, L_hat, n, d, ddelta_dt):
         N_g = self.gas_faces(phi_g, L_hat, n, d, ddelta_dt)
-        return -numpy.diff(N_g) / self.gas_grid.step
+        return (ddelta_dt * phi_g - numpy.diff(N_g) / self.gas_grid.step) / L_hat
 
     def gas_side(self, phi_g_s, phi_g_first, L_hat):
         m = self.mixture
@@ -114,9 +117,7 @@ class EvaporationModel:
         vapour = phi_g_s.sum()
         if vapour >= 1.0:
             raise RuntimeError(
-                f"interfacial vapour fills the gas (sum phi_g,i = {vapour:.4g}): "
-                "the film is at or above its boiling point, which this model "
-                "excludes.")
+                f"Total gas phase volume fraction greater than 1")
         d = j_gas.sum() / (1.0 - vapour)
         return m.theta * (j_gas + phi_g_s * d), d
 
@@ -145,5 +146,5 @@ class EvaporationModel:
             x[:, -1], phi[-1], V_bar[:, -1], s[-1], D[-1], phi_g[:, 0], delta_hat, L_hat)
         dphi_dt, ddelta_dt = self.liquid(phi, s, phi_face, s_face, j_face, delta_hat,
                                          r, F_s, j_s, dphi_s)
-        dw_dt = self.gas(phi_g, L_hat, n, d, ddelta_dt)
-        return numpy.concatenate((dphi_dt, dw_dt.ravel(), [ddelta_dt]))
+        dphi_g_dt = self.gas(phi_g, L_hat, n, d, ddelta_dt)
+        return numpy.concatenate((dphi_dt, dphi_g_dt.ravel(), [ddelta_dt]))
