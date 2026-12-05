@@ -3,7 +3,7 @@ import numpy
 
 class EvaporationModel:
     def __init__(self, mixture, phi0, *, b_hat, liquid_grid, gas_grid,
-                 phi_g_ambient=None, v_star_l_zero=False):
+                 phi_g_ambient=None):
         num_components = 2
         phi0 = numpy.asarray(phi0, dtype=numpy.float64)
 
@@ -16,7 +16,6 @@ class EvaporationModel:
                               else numpy.asarray(phi_g_ambient, dtype=numpy.float64))
         self.liquid_grid = liquid_grid
         self.gas_grid = gas_grid
-        self.v_star_l_zero = v_star_l_zero
 
         self.liquid_end = (num_components - 1) * (self.liquid_grid.n + 1)
         self.delta_index = self.liquid_end + num_components * (self.gas_grid.n - 1)
@@ -68,11 +67,8 @@ class EvaporationModel:
         grid = self.liquid_grid
         d_eta = grid.step
 
-        if self.v_star_l_zero:
-            v_star = numpy.zeros_like(phi)
-        else:
-            increment = s_face * j_face / (phi_face * (1.0 - phi_face)) * numpy.diff(phi)
-            v_star = numpy.append(0.0, numpy.cumsum(increment))
+        increment = s_face * j_face / (phi_face * (1.0 - phi_face)) * numpy.diff(phi)
+        v_star = numpy.append(0.0, numpy.cumsum(increment))
         v_star_face = 0.5 * (v_star[:-1] + v_star[1:])
         ddelta_dt = v_star[-1] - r
 

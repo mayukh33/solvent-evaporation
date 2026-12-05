@@ -1,8 +1,9 @@
+import argparse
 import os
 
 import numpy
 
-from solvent_evaporation import (EvaporationModel, Grid, Margules, Mixture,
+from solvent_evaporation import (EvaporationModel, Grid, Wilson, Mixture,
                                  SoaveRedlichKwong, compute)
 
 R = 8.314462618
@@ -12,7 +13,11 @@ M = numpy.array([46.068e-3, 18.015e-3])
 rho_pure = numpy.array([784.95, 997.05])
 p_sat = numpy.array([7869.0, 3169.9])
 Dg = numpy.array([1.29e-5, 2.54e-5])
-volume_fractions = numpy.array([0.5, 0.5])
+parser = argparse.ArgumentParser()
+parser.add_argument("--mass-fraction", type=float, default=0.5,
+                    help=f"initial mass fraction of {names[0]}; {names[1]} is the rest")
+args = parser.parse_args()
+mass_fractions = numpy.array([args.mass_fraction, 1.0 - args.mass_fraction])
 
 D0 = numpy.array([1.24e-9, 1.13e-9])
 
@@ -22,7 +27,7 @@ omega = numpy.array([0.645, 0.345])
 
 l_AB, l_b_AB = -0.429, 0.0
 
-A12, A21 = 1.5168, 0.9785
+a12, a21 = 325.0757 * 4.184, 953.2792 * 4.184
 
 D_ref = 1.24e-9
 
@@ -38,10 +43,10 @@ mixture = Mixture(phi_g_sat=p_sat / P_amb,
                   theta=v * P_amb / (R * T),
                   v_i=v / v[0],
                   D0=D0 / D_ref,
-                  activity=Margules(A12, A21),
+                  activity=Wilson(v[1] / v[0] * numpy.exp(-a12 / (R * T)), v[0] / v[1] * numpy.exp(-a21 / (R * T))),
                   excess_volume=srk)
 
-phi0 = volume_fractions
+phi0 = mass_fractions / rho_pure
 phi0 = phi0 / phi0.sum()
 
 b = delta0 + gas_column
@@ -63,8 +68,8 @@ model = EvaporationModel(mixture, phi0, b_hat=b_hat,
 result = compute(model, t_hat_end, dt_store=dt_store, rtol=rtol, atol=atol,
                  delta_end=delta_hat_end)
 
-output_dir = (f"{phi0[0]:.2f}_rtol_{rtol:.0e}_dx_{liquid_grid.step:.2e}-"
-              f"t_hat_{t_hat_end:.1f}_b{b_hat:.1f}_ethanol-water-non-ideal")
+output_dir = (f"{names[0]}_{mass_fractions[0]:.2f}_"
+              f"{names[1]}_{mass_fractions[1]:.2f}_non-ideal")
 os.makedirs(output_dir, exist_ok=True)
 
 numpy.savetxt(f"{output_dir}/delta_time_mol.dat",

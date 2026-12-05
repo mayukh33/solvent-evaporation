@@ -1,3 +1,4 @@
+import argparse
 import os
 
 import numpy
@@ -11,7 +12,11 @@ M = numpy.array([46.04e-3, 18.015e-3])
 rho_pure = numpy.array([785.0, 1000.0])
 p_sat = numpy.array([7890.0, 3167.0])
 Dg = numpy.array([1.1e-5, 2.4e-5])
-mass_fractions = numpy.array([0.5, 0.5])
+parser = argparse.ArgumentParser()
+parser.add_argument("--mass-fraction", type=float, default=0.5,
+                    help=f"initial mass fraction of {names[0]}; {names[1]} is the rest")
+args = parser.parse_args()
+mass_fractions = numpy.array([args.mass_fraction, 1.0 - args.mass_fraction])
 
 D0 = numpy.array([1.24e-9, 1.13e-9])
 
@@ -50,8 +55,8 @@ model = EvaporationModel(mixture, phi0, b_hat=b_hat,
 
 result = compute(model, t_hat_end, dt_store=dt_store, rtol=rtol, atol=atol)
 
-output_dir = (f"{phi0[0]:.2f}_rtol_{rtol:.0e}_dx_{liquid_grid.step:.2e}-"
-              f"t_hat_{t_hat_end:.1f}_b{b_hat:g}_ethanol-water-ideal")
+output_dir = (f"{names[0]}_{mass_fractions[0]:.2f}_"
+              f"{names[1]}_{mass_fractions[1]:.2f}_ideal")
 os.makedirs(output_dir, exist_ok=True)
 
 numpy.savetxt(f"{output_dir}/delta_time_mol.dat",
