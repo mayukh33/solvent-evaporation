@@ -3,8 +3,8 @@ import scipy
 
 
 class Ideal:
-    def ln_gamma(self, x):
-        return numpy.zeros_like(x)
+    def gamma(self, x):
+        return numpy.ones_like(x)
 
     def thermodynamic_factor(self, x):
         return numpy.ones_like(x[0])
@@ -14,14 +14,34 @@ class Margules:
     def __init__(self, A_12, A_21):
         self.A_12, self.A_21 = float(A_12), float(A_21)
 
-    def ln_gamma(self, x):
+    def gamma(self, x):
         x_A, x_B = x
-        return numpy.array([x_B ** 2 * (self.A_12 + 2 * (self.A_21 - self.A_12) * x_A),
-                            x_A ** 2 * (self.A_21 + 2 * (self.A_12 - self.A_21) * x_B)])
+        return numpy.exp(numpy.array([x_B ** 2 * (self.A_12 + 2 * (self.A_21 - self.A_12) * x_A),
+                                      x_A ** 2 * (self.A_21 + 2 * (self.A_12 - self.A_21) * x_B)]))
 
     def thermodynamic_factor(self, x):
         x_A, x_B = x
         return 1.0 - 2 * x_A * x_B * (self.A_12 * (2 * x_B - x_A) + self.A_21 * (2 * x_A - x_B))
+
+
+class Wilson:
+    def __init__(self, lambda_12, lambda_21):
+        self.lambda_12, self.lambda_21 = numpy.float64(lambda_12), numpy.float64(lambda_21)
+
+    def gamma(self, x):
+        x_A, x_B = x
+        sum_A = x_A + self.lambda_12 * x_B
+        sum_B = x_B + self.lambda_21 * x_A
+        difference = self.lambda_12 / sum_A - self.lambda_21 / sum_B
+        return numpy.array([numpy.exp(x_B * difference) / sum_A,
+                            numpy.exp(-x_A * difference) / sum_B])
+
+    def thermodynamic_factor(self, x):
+        x_A, x_B = x
+        sum_A = x_A + self.lambda_12 * x_B
+        sum_B = x_B + self.lambda_21 * x_A
+        return 1.0 - x_A * x_B * ((1.0 - self.lambda_12) * (sum_A + self.lambda_12) / sum_A ** 2
+                                  + (1.0 - self.lambda_21) * (sum_B + self.lambda_21) / sum_B ** 2)
 
 
 class SoaveRedlichKwong:
@@ -103,9 +123,9 @@ class SoaveRedlichKwong:
                 - a / (self.RT * (v + b)) * (ln_b_x - v_x / v) * (ln_a_x - ln_b_x))
         return G, G_x, G_xx
 
-    def ln_gamma(self, x):
+    def gamma(self, x):
         G, G_x, _ = self.excess_gibbs(x)
-        return numpy.array([G + x[1] * G_x, G - x[0] * G_x])
+        return numpy.exp(numpy.array([G + x[1] * G_x, G - x[0] * G_x]))
 
     def thermodynamic_factor(self, x):
         _, _, G_xx = self.excess_gibbs(x)
@@ -159,7 +179,7 @@ class Mixture:
         return curvature / (V_bar_A * V_bar_B + curvature)
 
     def vapour_fraction_x(self, x):
-        return self.phi_g_sat * numpy.exp(self.activity.ln_gamma(x)) * x
+        return self.phi_g_sat * self.activity.gamma(x) * x
 
     def diffusivity_x(self, x):
         D_MS = self.D0[1] ** x[0] * self.D0[0] ** x[1]
