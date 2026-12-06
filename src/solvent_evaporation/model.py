@@ -40,11 +40,13 @@ class EvaporationModel:
 
     def fields(self, y):
         m = self.mixture
-        phi, phi_g, delta_hat, _ = self.state(y)
-        x = self.liquid_nodes(phi)[0]
+        phi, phi_g, delta_hat, L_hat = self.state(y)
+        x, V_bar, s, D = self.liquid_nodes(phi)
+        n = self.interface(
+            x[:, -1], phi[-1], V_bar[:, -1], s[-1], D[-1], phi_g[:, 0], delta_hat, L_hat)[0]
         phi_g_node = numpy.column_stack((m.vapour_fraction_x(x[:, -1]), phi_g,
                                          self.phi_g_ambient))
-        return numpy.array([phi, 1.0 - phi]), phi_g_node, delta_hat
+        return numpy.array([phi, 1.0 - phi]), phi_g_node, delta_hat, n
 
     def liquid_nodes(self, phi):
         m = self.mixture
@@ -123,14 +125,6 @@ class EvaporationModel:
         j_s = F_s - phi_s * r
         dphi_s = -delta_hat * j_s / (D_s * (1.0 - s_s))
         return n, d, r, F_s, j_s, dphi_s
-
-    def surface(self, y):
-        phi, phi_g, delta_hat, L_hat = self.state(y)
-        x, V_bar, s, D = self.liquid_nodes(phi)
-        n = self.interface(
-            x[:, -1], phi[-1], V_bar[:, -1], s[-1], D[-1], phi_g[:, 0], delta_hat, L_hat)[0]
-        phi_s = numpy.array([phi[-1], 1.0 - phi[-1]])
-        return phi_s, n
 
     def rhs(self, t, y):
         phi, phi_g, delta_hat, L_hat = self.state(y)
