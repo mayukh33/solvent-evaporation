@@ -12,7 +12,6 @@ class Result:
     delta: numpy.ndarray
     phi: numpy.ndarray
     phi_g: numpy.ndarray
-    phi_interface: numpy.ndarray
     flux: numpy.ndarray
 
     @property
@@ -62,12 +61,9 @@ def post_process(model, t, states):
     delta = numpy.empty(n_times)
     phi = numpy.empty((num_components, model.liquid_grid.n + 1, n_times))
     phi_g = numpy.empty((num_components, model.gas_grid.n + 1, n_times))
-    phi_interface = numpy.empty((num_components, n_times))
     flux = numpy.empty((num_components, n_times))
 
     for k in range(n_times):
-        phi[:, :, k], phi_g[:, :, k], delta[k] = model.fields(states[:, k])
-        phi_interface[:, k], flux[:, k] = model.surface(states[:, k])
+        phi[:, :, k], phi_g[:, :, k], delta[k], flux[:, k] = model.fields(states[:, k])
 
-    return Result(model=model, t=t, delta=delta, phi=phi, phi_g=phi_g,
-                  phi_interface=phi_interface, flux=flux)
+    return Result(model=model, t=t, delta=delta, phi=phi, phi_g=phi_g, flux=flux)
