@@ -2,15 +2,13 @@ import numpy
 
 
 class EvaporationModel:
-    def __init__(self, mixture, phi0, *, b_hat, liquid_grid, gas_grid,
+    def __init__(self, mixture, x0, *, b_hat, liquid_grid, gas_grid,
                  phi_g_ambient=None):
         num_components = 2
-        phi0 = numpy.asarray(phi0, dtype=numpy.float64)
+        x0 = numpy.asarray(x0, dtype=numpy.float64)
 
         self.mixture = mixture
-        self.phi0 = phi0 / phi0.sum()
-        C0 = self.phi0 / mixture.v_i
-        self.x0 = C0 / C0.sum()
+        self.x0 = x0 / x0.sum()
         self.b_hat = numpy.float64(b_hat)
         self.phi_g_ambient = (numpy.zeros(num_components) if phi_g_ambient is None
                               else numpy.asarray(phi_g_ambient, dtype=numpy.float64))
