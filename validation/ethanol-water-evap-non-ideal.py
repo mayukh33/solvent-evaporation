@@ -46,8 +46,8 @@ mixture = Mixture(phi_g_sat=p_sat / P_amb,
                   activity=Wilson(v[1] / v[0] * numpy.exp(-a12 / (R * T)), v[0] / v[1] * numpy.exp(-a21 / (R * T))),
                   excess_volume=srk)
 
-phi0 = mass_fractions / rho_pure
-phi0 = phi0 / phi0.sum()
+x0 = mass_fractions / M
+x0 = x0 / x0.sum()
 
 b = delta0 + gas_column
 b_hat = b / delta0
@@ -62,7 +62,7 @@ dx = 0.005
 liquid_grid = Grid(step=dx)
 gas_grid = Grid(step=dx, start=1.0)
 
-model = EvaporationModel(mixture, phi0, b_hat=b_hat,
+model = EvaporationModel(mixture, x0, b_hat=b_hat,
                          liquid_grid=liquid_grid, gas_grid=gas_grid)
 
 result = compute(model, t_hat_end, dt_store=dt_store, rtol=rtol, atol=atol,
