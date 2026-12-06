@@ -2,7 +2,7 @@ import numpy
 
 
 class EvaporationModel:
-    def __init__(self, mixture, x0, *, b_hat, liquid_grid, gas_grid,
+    def __init__(self, mixture, x0, b_hat, liquid_grid, gas_grid,
                  phi_g_ambient=None):
         num_components = 2
         x0 = numpy.asarray(x0, dtype=numpy.float64)
