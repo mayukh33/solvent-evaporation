@@ -27,7 +27,7 @@ class EvaporationModel:
                                             numpy.ones(self.gas_grid.n - 1)),
                           delta_hat=1.0)
 
-    def state(self, y=None, *, phi=None, phi_g=None, delta_hat=None):
+    def state(self, y=None, phi=None, phi_g=None, delta_hat=None):
         num_components = 2
         if y is None:
             return numpy.concatenate((phi, phi_g.ravel(), [delta_hat]))
@@ -66,8 +66,7 @@ class EvaporationModel:
                F_s, j_s, dphi_s):
         grid = self.liquid_grid
         d_eta = grid.step
-
-        increment = s_face * j_face / (phi_face * (1.0 - phi_face)) * numpy.diff(phi)
+        increment = numpy.divide(s_face * j_face, phi_face * (1.0 - phi_face), out=numpy.zeros_like(j_face), where=s_face != 0.0) * numpy.diff(phi)
         v_star = numpy.append(0.0, numpy.cumsum(increment))
         v_star_face = 0.5 * (v_star[:-1] + v_star[1:])
         ddelta_dt = v_star[-1] - r
