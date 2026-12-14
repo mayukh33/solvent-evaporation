@@ -169,7 +169,7 @@ class Mixture:
 
         x_A = self.ideal_mole_fraction(phi_A)
         if not isinstance(self.excess_volume, Ideal):
-            x_A = scipy.optimize.newton(phi_A_error, x_A, tol=1e-10)
+            x_A = scipy.optimize.newton(phi_A_error, x_A, tol=1e-15)
         return numpy.array([x_A, 1.0 - x_A])
 
     def s_x(self, x):
