@@ -72,16 +72,16 @@ output_dir = (f"{names[0]}_{mass_fractions[0]:.2f}_"
               f"{names[1]}_{mass_fractions[1]:.2f}_non-ideal")
 os.makedirs(output_dir, exist_ok=True)
 
-numpy.savetxt(f"{output_dir}/delta_time_mol.dat",
+numpy.savetxt(f"{output_dir}/delta_time.dat",
               numpy.column_stack((result.t, result.delta)),
               header="t_hat delta_hat")
-numpy.savetxt(f"{output_dir}/flux_mol.dat",
+numpy.savetxt(f"{output_dir}/flux.dat",
               numpy.column_stack((result.t, result.flux.T)),
               header="t_hat " + " ".join(f"n_{name}" for name in names))
 for i, name in enumerate(names):
-    numpy.savetxt(f"{output_dir}/phi_{name}_mol.dat",
+    numpy.savetxt(f"{output_dir}/phi_{name}.dat",
                   numpy.column_stack((result.eta_liquid, result.phi[i])),
                   header="eta_liquid, liquid volume fraction at each time point")
-    numpy.savetxt(f"{output_dir}/phi_g_{name}_mol.dat",
+    numpy.savetxt(f"{output_dir}/phi_g_{name}.dat",
                   numpy.column_stack((result.eta_gas, result.phi_g[i])),
                   header="eta_gas, gas volume fraction at each time point")
