@@ -157,7 +157,8 @@ class Mixture:
         return numpy.array([v + x[1] * v_x, v - x[0] * v_x])
 
     def ideal_mole_fraction(self, phi_A):
-        C_A, C_B = phi_A / self.v_i[0], (1.0 - phi_A) / self.v_i[1]
+        C_A = phi_A / self.v_i[0] if self.v_i[0] != 0.0 else 0.0
+        C_B = (1.0 - phi_A) / self.v_i[1] if self.v_i[1] != 0.0 else 0.0
         return C_A / (C_A + C_B)
 
     def mole_fractions_phi(self, phi_A):
@@ -176,7 +177,8 @@ class Mixture:
         v, _, v_xx = self.molar_volume(x)
         V_bar_A, V_bar_B = self.partial_volumes(x)
         curvature = x[0] * x[1] * v * v_xx
-        return curvature / (V_bar_A * V_bar_B + curvature)
+        return numpy.divide(curvature, V_bar_A * V_bar_B + curvature,
+                            out=numpy.zeros_like(curvature), where=curvature != 0.0)
 
     def vapour_fraction_x(self, x):
         return self.phi_g_sat * self.activity.gamma(x) * x
