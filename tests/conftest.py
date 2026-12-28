@@ -11,6 +11,14 @@ def binary():
 
 
 @pytest.fixture
+def single_component():
+    v = numpy.array([5.0e-5, 0.0])
+    D0 = numpy.array([1.0, 0.0])
+    v_i = v / v[0]
+    return v, D0, v_i
+
+
+@pytest.fixture
 def srk_constants():
     T_c = numpy.array([500.0, 500.0])
     P_c = numpy.array([50.0e5, 200.0e5])
@@ -21,7 +29,7 @@ def srk_constants():
 
 
 @pytest.fixture
-def sine():
+def sine_liquid():
     n, delta_hat = 500, 1.0
     intercept, coefficient = 0.5, 0.2
     eta_nodes = numpy.linspace(0.0, 1.0, n + 1)
@@ -34,7 +42,7 @@ def sine():
 
 
 @pytest.fixture
-def linear():
+def linear_liquid():
     n, delta_hat = 500, 1.0
     intercept, slope = 0.3, 0.4
     eta_nodes = numpy.linspace(0.0, 1.0, n + 1)
