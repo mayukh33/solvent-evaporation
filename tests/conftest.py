@@ -24,9 +24,9 @@ def srk_constants():
 def sine():
     n, delta_hat = 500, 1.0
     intercept, coefficient = 0.5, 0.2
-    eta = numpy.linspace(0.0, 1.0, n + 1)
-    eta_face = (numpy.arange(n) + 0.5) / n
-    phi = intercept + coefficient * numpy.sin(2 * numpy.pi * eta)
+    eta_nodes = numpy.linspace(0.0, 1.0, n + 1)
+    eta_face = 0.5 * (eta_nodes[:-1] + eta_nodes[1:])
+    phi = intercept + coefficient * numpy.sin(2 * numpy.pi * eta_nodes)
     phi_face_calc = intercept + coefficient * numpy.sin(2 * numpy.pi * eta_face)
     phi_eta_calc = 2 * numpy.pi * coefficient * numpy.cos(2 * numpy.pi * eta_face)
     return (n, delta_hat, intercept, coefficient, phi, eta_face, phi_face_calc,
@@ -37,9 +37,9 @@ def sine():
 def linear():
     n, delta_hat = 500, 1.0
     intercept, slope = 0.3, 0.4
-    eta = numpy.linspace(0.0, 1.0, n + 1)
-    eta_face = (numpy.arange(n) + 0.5) / n
-    phi = intercept + slope * eta
+    eta_nodes = numpy.linspace(0.0, 1.0, n + 1)
+    eta_face = 0.5 * (eta_nodes[:-1] + eta_nodes[1:])
+    phi = intercept + slope * eta_nodes
     phi_face_calc = intercept + slope * eta_face
     phi_eta_calc = numpy.full(n, slope)
     return n, delta_hat, intercept, slope, phi, eta_face, phi_face_calc, phi_eta_calc

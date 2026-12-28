@@ -29,6 +29,29 @@ def test_inputs(binary, sine):
     assert numpy.allclose([model.liquid_grid.n, model.gas_grid.n], n)
 
 
+@pytest.mark.parametrize("field", [lazy_fixture("sine"), lazy_fixture("linear")],
+                         ids=["sine", "linear"])
+def test_flux_ideal_constant(binary, field):
+    R, T, P = 8.314462618, 300.0, 1.0e5
+    v, D0, v_i = binary
+    theta = v * P / (R * T)
+    n, delta_hat, _, _, phi, _, _, phi_eta_calc = field
+    D_constant = 1.0
+
+    mixture = Mixture(phi_g_sat=numpy.array([1.0e4, 5.0e3]) / P,
+                      alpha=1.0 / numpy.array([2.0, 4.0]),
+                      theta=theta, v_i=v_i, D0=D0,
+                      activity=None, excess_volume=None)
+    model = EvaporationModel(mixture, [0.5, 0.5], b_hat=2.0, liquid_grid=Grid(n=n),
+                             gas_grid=Grid(n=n, start=1.0), D_constant=D_constant)
+
+    x, _, _ = model.liquid_nodes(phi)
+    D = model.diffusivity(x)
+    _, _, j_A = model.liquid_faces(phi, D, delta_hat)
+    j_A_calc = -(D_constant / delta_hat) * phi_eta_calc
+    assert numpy.allclose(D, D_constant)
+    assert numpy.allclose(j_A, j_A_calc)
+
 @pytest.mark.parametrize(
     "field, phi_calc, x_A_calc, D_AB_calc, j_A_calc, j_A_surface_calc",
     [(lazy_fixture("sine"),
@@ -88,24 +111,29 @@ def test_flux_ideal(binary, field, phi_calc, x_A_calc, D_AB_calc, j_A_calc,
 
 @pytest.mark.parametrize("field", [lazy_fixture("sine"), lazy_fixture("linear")],
                          ids=["sine", "linear"])
-def test_flux_ideal_constant_D(binary, field):
+def test_flux_non_ideal_constant(binary, srk_constants, field):
     R, T, P = 8.314462618, 300.0, 1.0e5
     v, D0, v_i = binary
     theta = v * P / (R * T)
-    n, delta_hat, _, _, phi, _, _, phi_eta_calc = field
+    T_c, P_c, _, _, _, _ = srk_constants
+    n, delta_hat, _, _, phi, _, phi_face_calc, phi_eta_calc = field
+    A_12, A_21 = 0.5, 0.3
+    P_srk, omega, l_AB, l_b_AB = 1.0, numpy.array([0.5, 0.5]), 0.0, 0.2
     D_constant = 1.0
 
+    srk = SoaveRedlichKwong(R, T, P_srk, v[0], T_c, P_c, omega, l=l_AB, l_b=l_b_AB)
     mixture = Mixture(phi_g_sat=numpy.array([1.0e4, 5.0e3]) / P,
                       alpha=1.0 / numpy.array([2.0, 4.0]),
                       theta=theta, v_i=v_i, D0=D0,
-                      activity=None, excess_volume=None)
+                      activity=Margules(A_12, A_21), excess_volume=srk)
     model = EvaporationModel(mixture, [0.5, 0.5], b_hat=2.0, liquid_grid=Grid(n=n),
                              gas_grid=Grid(n=n, start=1.0), D_constant=D_constant)
 
     x, _, _ = model.liquid_nodes(phi)
     D = model.diffusivity(x)
     _, _, j_A = model.liquid_faces(phi, D, delta_hat)
-    j_A_calc = -(D_constant / delta_hat) * phi_eta_calc
+    s_calc = 0.5 - 1.5 * numpy.sqrt((1 - phi_face_calc) / (9 - phi_face_calc))
+    j_A_calc = -(D_constant / delta_hat) * (1 - s_calc) * phi_eta_calc
     assert numpy.allclose(D, D_constant)
     assert numpy.allclose(j_A, j_A_calc)
 
@@ -173,32 +201,3 @@ def test_flux_non_ideal(binary, srk_constants, field, phi_calc, x_A_calc, D_AB_c
     assert numpy.allclose(s, s_calc)
     assert numpy.allclose(j_A[::store_period], j_A_calc)
     assert numpy.allclose(j_A[-10:], j_A_surface_calc)
-
-
-@pytest.mark.parametrize("field", [lazy_fixture("sine"), lazy_fixture("linear")],
-                         ids=["sine", "linear"])
-def test_flux_non_ideal_constant_D(binary, srk_constants, field):
-    R, T, P = 8.314462618, 300.0, 1.0e5
-    v, D0, v_i = binary
-    theta = v * P / (R * T)
-    T_c, P_c, _, _, _, _ = srk_constants
-    n, delta_hat, _, _, phi, _, phi_face_calc, phi_eta_calc = field
-    A_12, A_21 = 0.5, 0.3
-    P_srk, omega, l_AB, l_b_AB = 1.0, numpy.array([0.5, 0.5]), 0.0, 0.2
-    D_constant = 1.0
-
-    srk = SoaveRedlichKwong(R, T, P_srk, v[0], T_c, P_c, omega, l=l_AB, l_b=l_b_AB)
-    mixture = Mixture(phi_g_sat=numpy.array([1.0e4, 5.0e3]) / P,
-                      alpha=1.0 / numpy.array([2.0, 4.0]),
-                      theta=theta, v_i=v_i, D0=D0,
-                      activity=Margules(A_12, A_21), excess_volume=srk)
-    model = EvaporationModel(mixture, [0.5, 0.5], b_hat=2.0, liquid_grid=Grid(n=n),
-                             gas_grid=Grid(n=n, start=1.0), D_constant=D_constant)
-
-    x, _, _ = model.liquid_nodes(phi)
-    D = model.diffusivity(x)
-    _, _, j_A = model.liquid_faces(phi, D, delta_hat)
-    s_calc = 0.5 - 1.5 * numpy.sqrt((1 - phi_face_calc) / (9 - phi_face_calc))
-    j_A_calc = -(D_constant / delta_hat) * (1 - s_calc) * phi_eta_calc
-    assert numpy.allclose(D, D_constant)
-    assert numpy.allclose(j_A, j_A_calc)
