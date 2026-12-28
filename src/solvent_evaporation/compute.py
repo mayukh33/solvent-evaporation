@@ -28,6 +28,7 @@ def compute(model, t_end, dt_store, rtol, atol, delta_end=None):
     pattern = scipy.sparse.diags([1, 1, 1], [-1, 0, 1], shape=(model.size, model.size), format="lil")
     pattern[:, :model.liquid_end] = 1
     pattern[:, model.liquid_end:model.delta_index:model.gas_grid.n - 1] = 1
+    pattern[:, model.liquid_end + 1:model.delta_index:model.gas_grid.n - 1] = 1
     pattern[:, model.delta_index] = 1
 
     def thin(t, y):
